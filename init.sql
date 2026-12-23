@@ -1,0 +1,5 @@
+CREATE TABLE posts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    technology TEXT NOT NULL,
+    post TEXT NOT NULL
+);

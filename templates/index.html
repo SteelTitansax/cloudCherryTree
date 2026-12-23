@@ -9,12 +9,12 @@
         <div class="row">
           <div class="col-8">
             <div class="form-group ml-3">
-              <label for="technologyFilter"><strong>Filtrar por Tecnología</strong></label>
+              <label for="technologyFilter"><strong>Filtrar por Categoría</strong></label>
               <select class="form-control" id="technologyFilter" name="technology">
-                <option value="">Seleccionar Tecnología</option>
-                {% for technology in technologies %}
-                {% set cleaned_technology = technology[0].replace("('", "").replace("',)", "") %}
-                <option value="{{ cleaned_technology }}">{{ cleaned_technology }}</option>
+                <option value="">Seleccionar Categoría</option>
+                {% for category in categories %}
+                {% set cleaned_category = category[0].replace("('", "").replace("',)", "") %}
+                <option value="{{ cleaned_category }}">{{ cleaned_category }}</option>
                 {% endfor %}
               </select>
             </div>
@@ -25,28 +25,10 @@
         </div>
     </form>
     <br/><br/>
-    <hr Style="margin-top:22px;">
-    <table class="table table-bordered">
-      <thead>
-        <tr>
-          <td scope="col" class="col-12"><strong>Tecnología</strong></td>
-        </tr>
-      </thead>
-      <tbody>
-        {% for technology in technologies %}
-        {% set cleaned_technology = technology[0].replace("('", "").replace("',)", "") %}
-        <tr>
-          <td scope="col" class="col-3">
-            <a href="/filter/{{ cleaned_technology }}">{{ cleaned_technology }}</a>
-          </td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
   </div>
 
   <!-- Post Filter -->
-  <div class="col-sm-9 mt-2">
+  <div class="col-sm-12 mr-3 ml-3">
     <form method="get" action="/filter">
         <div class="row">
           <div class="col-9">
@@ -78,15 +60,14 @@
       <tbody>
         {% for post in posts %}
         <tr>
-          <td scope="col" class="col-3">{{ post.1 }}</td>
+          <td scope="col" class="col-3">{{ post.2 }}</td>
           <td scope="col" class="col-3">
             <div class="row">
+	      <div class="col-3"></div>
               <div class="col-6">
                 <a href="/edit/{{ post.0 }}" class="btn btn-warning w-100">Actualizar</a>
               </div>
-              <div class="col-6">
-                <a href="/delete/{{ post.0 }}" class="btn btn-danger btn-delete w-100">Eliminar</a>
-              </div>
+	      <div class="col-3"></div>
             </div>
           </td>
         </tr>

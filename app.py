@@ -1,23 +1,18 @@
 from flask import Flask, render_template, request, redirect, url_for, flash
-import pyodbc
+import sqlite3
 import os
 
 app = Flask(__name__)
 app.config['SECRET_KEY'] = 'super secret key'
 
-# Get database credentials from environment variables for security
-server = os.getenv('DB_SERVER', 'xxxxxxxxxxxxx')
-database = os.getenv('DB_DATABASE', 'xxxxxxxxxxxxxx')
-username = os.getenv('DB_USERNAME', 'xxxxxxxxxxxxxx')
-password = os.getenv('DB_PASSWORD', 'xxxxxxxxxxxxxx')
+# Ruta a tu base de datos SQLite
+DB_PATH = os.getenv('DB_PATH', 'database.db')
 
-# Ensure the ODBC driver is set correctly
-driver = 'ODBC Driver 18 for SQL Server'
-
-# Function to create the database connection
+# Función para crear la conexión a SQLite
 def create_connection():
-    connection = pyodbc.connect(f'DRIVER={driver};SERVER={server};DATABASE={database};UID={username};PWD={password}')
-    return connection
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row  # Para obtener diccionarios en vez de tuplas
+    return conn
 
 @app.route('/')
 def index():
@@ -28,20 +23,18 @@ def index():
         cur.execute('SELECT * FROM posts')
         data = cur.fetchall()
 
-        cur.execute('SELECT DISTINCT technology FROM [dbo].[posts]')
+        cur.execute('SELECT DISTINCT technology FROM posts')
         uniquedata = cur.fetchall()
 
-    except pyodbc.Error as e:
+    except sqlite3.Error as e:
         flash(f"Database error: {e}", 'error')
-        return render_template('index.html', posts=[], technologies=[])
+        return render_template('index.html', posts=[], categories=[])
 
     finally:
         cur.close()
         cnxn.close()
-        print(data)
-        print(uniquedata)
 
-    return render_template('index.html', posts=data, technologies=uniquedata)
+    return render_template('index.html', posts=data, categories=uniquedata)
 
 
 @app.route('/filter', methods=['GET'])
@@ -53,7 +46,7 @@ def filter_posts():
     cur = cnxn.cursor()
 
     try:
-        query = 'SELECT * FROM [dbo].[posts] WHERE 1=1'
+        query = 'SELECT * FROM posts WHERE 1=1'
         params = []
 
         if technology:
@@ -67,20 +60,18 @@ def filter_posts():
         cur.execute(query, params)
         data = cur.fetchall()
 
-        cur.execute('SELECT DISTINCT technology FROM [dbo].[posts]')
+        cur.execute('SELECT DISTINCT technology FROM posts')
         uniquedata = cur.fetchall()
 
-    except pyodbc.Error as e:
+    except sqlite3.Error as e:
         flash(f"Database error: {e}", 'error')
-        return render_template('index.html', posts=[], technologies=[])
+        return render_template('index.html', posts=[], categories=[])
 
     finally:
         cur.close()
         cnxn.close()
 
-    return render_template('index.html', posts=data, technologies=uniquedata)
-
-
+    return render_template('index.html', posts=data, categories=uniquedata)
 
 
 @app.route('/filter/<technology>')
@@ -89,21 +80,22 @@ def filter_technology(technology):
     cur = cnxn.cursor()
 
     try:
-        cur.execute('SELECT * FROM [dbo].[posts] WHERE Technology = ?', technology)
+        cur.execute('SELECT * FROM posts WHERE technology = ?', (technology,))
         data = cur.fetchall()
 
-        cur.execute('SELECT DISTINCT technology FROM [dbo].[posts]')
+        cur.execute('SELECT DISTINCT technology FROM posts')
         uniquedata = cur.fetchall()
 
-    except pyodbc.Error as e:
+    except sqlite3.Error as e:
         flash(f"Database error: {e}", 'error')
-        return render_template('index.html', posts=[], technologies=[])
+        return render_template('index.html', posts=[], categories=[])
 
     finally:
         cur.close()
         cnxn.close()
 
-    return render_template('index.html', posts=data, technologies=uniquedata)
+    return render_template('index.html', posts=data, categories=uniquedata)
+
 
 @app.route('/add/<id>')
 def create_post_form(id):
@@ -111,15 +103,16 @@ def create_post_form(id):
     cur = cnxn.cursor()
 
     try:
-        cur.execute('SELECT * FROM posts WHERE id = ?', id)
+        cur.execute('SELECT * FROM posts WHERE id = ?', (id,))
         data = cur.fetchall()
         return render_template('add-post.html', post=data[0] if data else None)
-    except pyodbc.Error as e:
+    except sqlite3.Error as e:
         flash(f"Database error: {e}", 'error')
         return redirect(url_for('index'))
     finally:
         cur.close()
         cnxn.close()
+
 
 @app.route('/add_post', methods=['POST'])
 def add_post():
@@ -135,7 +128,7 @@ def add_post():
             cnxn.commit()
             flash('Post added successfully', 'success')
 
-        except pyodbc.Error as e:
+        except sqlite3.Error as e:
             flash(f"Database error: {e}", 'error')
 
         finally:
@@ -144,21 +137,23 @@ def add_post():
 
         return redirect(url_for('index'))
 
+
 @app.route('/edit/<id>')
 def edit_post(id):
     cnxn = create_connection()
     cur = cnxn.cursor()
 
     try:
-        cur.execute('SELECT * FROM posts WHERE id = ?', id)
+        cur.execute('SELECT * FROM posts WHERE id = ?', (id,))
         data = cur.fetchall()
         return render_template('edit-post.html', post=data[0] if data else None)
-    except pyodbc.Error as e:
+    except sqlite3.Error as e:
         flash(f"Database error: {e}", 'error')
         return redirect(url_for('index'))
     finally:
         cur.close()
         cnxn.close()
+
 
 @app.route('/update/<id>', methods=['POST'])
 def update_post(id):
@@ -178,7 +173,7 @@ def update_post(id):
             cnxn.commit()
             flash('Post updated successfully', 'success')
 
-        except pyodbc.Error as e:
+        except sqlite3.Error as e:
             flash(f"Database error: {e}", 'error')
 
         finally:
@@ -186,6 +181,7 @@ def update_post(id):
             cnxn.close()
 
         return redirect(url_for('index'))
+
 
 @app.route('/delete/<string:id>')
 def delete_post(id):
@@ -197,7 +193,7 @@ def delete_post(id):
         cnxn.commit()
         flash('Post deleted successfully', 'success')
 
-    except pyodbc.Error as e:
+    except sqlite3.Error as e:
         flash(f"Database error: {e}", 'error')
 
     finally:
@@ -205,6 +201,7 @@ def delete_post(id):
         cnxn.close()
 
     return redirect(url_for('index'))
+
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=3000, debug=True)
